@@ -1,6 +1,6 @@
 <div id="ding">
     {% if ding %}
-    <audio id="ding-audio">
+    <audio id="ding-audio" preload="auto" playsinline>
         <source src="/static/ding.mp3?v=4" type="audio/mpeg">
     </audio>
     <script>
@@ -8,9 +8,20 @@
             const audio = document.getElementById('ding-audio');
             if (audio) {
                 audio.currentTime = 0;
+                audio.volume = 0.1;
+
+                // iOS Safari should use direct media playback. Routing an HTML
+                // media element through createMediaElementSource is unreliable
+                // and can leave an iPhone with no notification sound.
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+                    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+                if (isIOS) {
+                    audio.play().catch(err => console.log('iOS ding autoplay blocked:', err));
+                    return;
+                }
+
                 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
                 if (!AudioContextClass) {
-                    audio.volume = 0.1;
                     audio.play().catch(err => console.log('Autoplay blocked:', err));
                     return;
                 }

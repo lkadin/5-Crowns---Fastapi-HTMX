@@ -1,4 +1,18 @@
 from five_crowns import Card, SUIT
+from pathlib import Path
+
+
+def test_mobile_voice_and_ding_templates_include_ios_fallbacks():
+    template_dir = Path(__file__).resolve().parents[1] / "templates"
+
+    voice_template = (template_dir / "htmx_user_generic.html").read_text(encoding="utf-8")
+    ding_template = (template_dir / "ding.html").read_text(encoding="utf-8")
+
+    assert "primeVoice" in voice_template
+    assert "speechSynthesis.resume()" in voice_template
+    assert "getPreferredVoice" in voice_template
+    assert 'iPad|iPhone|iPod' in ding_template
+    assert 'audio.play().catch' in ding_template
 
 
 def test_show_hand(content, game_ready):
