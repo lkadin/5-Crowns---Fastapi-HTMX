@@ -839,11 +839,22 @@ class Game:
         player = self.player(user_id)
         if not player:
             logger.error("Player not found")
-            return
+            return False
+
+        if (
+            not isinstance(old_index, int)
+            or isinstance(old_index, bool)
+            or not isinstance(new_index, int)
+            or isinstance(new_index, bool)
+            or not (0 <= old_index < len(player.hand))
+            or not (0 <= new_index < len(player.hand))
+        ):
+            logger.error("Invalid card indices")
+            return False
 
         if old_index == new_index:
             logger.debug("No movement needed - same position")
-            return
+            return True
         logger.debug(f"Old hand order: {[(c.suit, c.rank) for c in player.hand]}")
 
         # Get the card being moved
@@ -853,6 +864,7 @@ class Game:
         player.hand.insert(new_index, card_to_move)
 
         logger.debug(f"New hand order: {[(c.suit, c.rank) for c in player.hand]}")
+        return True
 
     def update_score_card(self):
         self.score_card[self.round_number] = [

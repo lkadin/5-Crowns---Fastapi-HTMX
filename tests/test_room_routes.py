@@ -258,9 +258,8 @@ class TestMultiRoomIsolationIntegration:
         
         # Send sort request to room1
         response = client.post(
-            f"/manual_sort/{room1.room_id}",
+            f"/manual_sort/{room1.room_id}/user1",
             json={
-                "user_id": "user1",
                 "newOrder": [],
                 "old_index": 0,
                 "new_index": 1
@@ -268,7 +267,45 @@ class TestMultiRoomIsolationIntegration:
         )
         
         # Should handle room1-specific action
-        assert response.status_code in [200, 400, 500]  # Don't test specific behavior, just that it's routed to room1
+        assert response.status_code in [200, 400, 500]
+
+    def test_manual_sort_uses_route_player_not_body_player(self, client):
+        """A caller cannot reorder another player's cards via the request body."""
+        room = room_manager.create_room("Sort Room")
+        room.game.add_player("user1", "Player1")
+        room.game.add_player("user2", "Player2")
+
+        from five_crowns import Card, SUIT
+
+        room.game.player("user1").hand = [
+            Card(SUIT.HEART, 3),
+            Card(SUIT.SPADE, 4),
+        ]
+        room.game.player("user2").hand = [
+            Card(SUIT.CLUB, 5),
+            Card(SUIT.DIAMOND, 6),
+        ]
+        original_user2_hand = room.game.player("user2").hand.copy()
+
+        response = client.post(
+            f"/manual_sort/{room.room_id}/user1",
+            json={
+                "user_id": "user2",
+                "newOrder": [],
+                "old_index": 0,
+                "new_index": 1,
+            },
+        )
+
+        assert response.status_code == 200
+        assert room.game.player("user2").hand == original_user2_hand
+        assert [card.rank for card in room.game.player("user1").hand] == [4, 3]
+
+        invalid_response = client.post(
+            f"/manual_sort/{room.room_id}/user1",
+            json={"old_index": 0, "new_index": 99},
+        )
+        assert invalid_response.status_code == 400
 
 
 class TestRoomContentPassthrough:

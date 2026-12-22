@@ -406,25 +406,34 @@ async def process_message(room_id: str, user_id: str, message: dict):
             )
 
 
-@app.post("/manual_sort/{room_id}")
-async def manual_sort_endpoint(request: Request, room_id: str):
+@app.post("/manual_sort/{room_id}/{user_id}")
+async def manual_sort_endpoint(request: Request, room_id: str, user_id: str):
     """Handle manual card sorting in a specific room."""
     room = room_manager.get_room(room_id)
     if not room:
         return Response(status_code=404, content="Room not found")
-    
+
     try:
         data = await request.json()
         logger.debug(f"Received manual sort request for room {room_id}: {data}")
 
-        user_id = data.get("user_id")
-        new_order = data.get("newOrder", [])
         old_index = data.get("old_index")
         new_index = data.get("new_index")
 
-        if not user_id or not new_order:
-            logger.error(f"Missing data - user_id: {user_id}, new_order: {new_order}")
-            return Response(status_code=400, content="Missing user_id or newOrder")
+        if room.game.player(user_id) is None:
+            return Response(status_code=400, content="Player not found in room")
+
+        if (
+            not isinstance(old_index, int)
+            or isinstance(old_index, bool)
+            or not isinstance(new_index, int)
+            or isinstance(new_index, bool)
+        ):
+            return Response(status_code=400, content="Invalid card indices")
+
+        hand_length = len(room.game.player(user_id).hand)
+        if not (0 <= old_index < hand_length and 0 <= new_index < hand_length):
+            return Response(status_code=400, content="Card index out of range")
 
         room.game.sort_cards(user_id, old_index, new_index)
         message = {}

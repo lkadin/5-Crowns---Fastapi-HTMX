@@ -45,14 +45,13 @@
                     const divContentText = myDiv.textContent; // Get the HTML content
                     console.log(divContentText);
                     // Send the orderedItems array in the POST request
-                    fetch('/manual_sort/{{ room_id }}', {  // Add trailing slash
+                    fetch('/manual_sort/{{ room_id }}/{{ user_id }}', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'Accept': 'application/json'
                         },
                         body: JSON.stringify({
-                            user_id: divContentText,
                             newOrder: initialOrder,
                             old_index: oldIndex,
                             new_index: newIndex
