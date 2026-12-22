@@ -75,6 +75,26 @@ class TestRoomUserLogin:
         assert response.status_code == 200
         assert "text/html" in response.headers["content-type"]
 
+    def test_login_rejects_player_when_room_is_full(self, client):
+        """Direct POST login cannot bypass the room player limit."""
+        test_room = room_manager.create_room("One Player Room", max_players=1)
+
+        first_response = client.post(
+            f"/web/{test_room.room_id}/user1/",
+            data={"user_name": "Player1"},
+        )
+        assert first_response.status_code == 200
+        assert len(test_room.game.players) == 1
+
+        second_response = client.post(
+            f"/web/{test_room.room_id}/user2/",
+            data={"user_name": "Player2"},
+        )
+
+        assert second_response.status_code == 200
+        assert "No More Players" in second_response.text
+        assert len(test_room.game.players) == 1
+
     def test_multiple_users_in_same_room(self, client):
         """Test that multiple users can join the same room"""
         test_room = room_manager.create_room("Test Room", max_players=3)

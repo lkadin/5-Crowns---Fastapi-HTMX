@@ -282,6 +282,9 @@ async def user_login(request: Request, room_id: str, user_id: str, user_name: st
     elif already_in_game(user_id, user_name):
         return templates.TemplateResponse(request, "player_already_in_game.html")
 
+    elif room.is_full():
+        return templates.TemplateResponse(request, "no_more_players.html")
+
     elif game_started():
         # Show initial deal (player hands) on game_started.html
         from content import Content
