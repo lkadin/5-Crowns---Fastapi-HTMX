@@ -136,7 +136,16 @@ async def reset_room(request: Request, room_id: str):
     room = room_manager.get_room(room_id)
     if not room:
         return RedirectResponse("/")
-    
+
+    room_manager.clear_room_memberships(room_id)
+
+    for websocket in list(room.manager.active_connections.values()):
+        close = getattr(websocket, "close", None)
+        if close is not None:
+            try:
+                await close(code=1000)
+            except Exception:
+                logger.exception("Failed to close a WebSocket during room reset")
     room.game.reset()
     room.manager.active_connections = {}
     room.game.wait()

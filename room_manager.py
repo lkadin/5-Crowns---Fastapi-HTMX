@@ -120,6 +120,14 @@ class RoomManager:
         
         logger.info(f"User {user_id} removed from room {room_id}")
         return True
+
+    def clear_room_memberships(self, room_id: str) -> None:
+        """Remove every user-to-room mapping belonging to a room."""
+        for user_id in [
+            uid for uid, mapped_room_id in self.user_to_room.items()
+            if mapped_room_id == room_id
+        ]:
+            del self.user_to_room[user_id]
     
     def get_or_create_default_room(self) -> Room:
         """Get or create a default room for backward compatibility."""

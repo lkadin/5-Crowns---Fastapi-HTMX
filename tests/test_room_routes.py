@@ -154,6 +154,12 @@ class TestRoomManagement:
         # Add some players
         test_room.game.add_player("user1", "Player1")
         test_room.game.add_player("user2", "Player2")
+        room_manager.add_user_to_room("user1", test_room.room_id)
+        room_manager.add_user_to_room("user2", test_room.room_id)
+        test_room.manager.active_connections = {
+            "user1": object(),
+            "user2": object(),
+        }
         assert len(test_room.game.players) == 2
         
         # Reset the room
@@ -161,6 +167,9 @@ class TestRoomManagement:
         
         # Room should be cleared
         assert len(test_room.game.players) == 0
+        assert "user1" not in room_manager.user_to_room
+        assert "user2" not in room_manager.user_to_room
+        assert test_room.manager.active_connections == {}
 
     def test_room_restart(self, client):
         """Test restarting a room (starting a new game)"""
