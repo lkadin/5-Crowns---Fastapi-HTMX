@@ -149,3 +149,8 @@ class TestGame:
         game_ready.round_number = 13
         assert game_ready.round_wild() == "King's are wild"
 
+    def test_total_score_card_ignores_unplayed_rounds(self, game_ready):
+        game_ready.score_card = {3: [10, 20]}
+
+        assert game_ready.total_score_card() == [10, 20]
+

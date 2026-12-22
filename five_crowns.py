@@ -863,14 +863,16 @@ class Game:
     def total_score_card(self):
         if not self.score_card:
             return
-        score_card_total = []
         for player in self.players.values():
             player.total_score = 0
         for round in range(MIN_ROUND, MAX_ROUND + 1):
+            round_scores = self.score_card.get(round)
+            if not round_scores:
+                continue
             for player_num, player in enumerate(self.players.values()):
-                player.total_score += self.score_card[round][player_num]
-        score_card_total = [player.total_score for player in self.players.values()]
-        return score_card_total
+                if player_num < len(round_scores):
+                    player.total_score += round_scores[player_num]
+        return [player.total_score for player in self.players.values()]
 
     def round_wild(self):
         if self.is_game_over():  #######################################TODO
