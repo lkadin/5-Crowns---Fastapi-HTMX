@@ -5,6 +5,7 @@ from enum import Enum
 from collections import defaultdict
 import itertools
 from functools import lru_cache
+from typing import Literal, Mapping, NotRequired, TypedDict
 
 
 KEEP_CARDS = False
@@ -85,6 +86,24 @@ class Card:
         if self.rank == 13:
             return "K"
         return str(self.rank)
+
+
+class CardInfo(TypedDict):
+    id: int
+    card: "Card"
+    rank: int
+    suit: SUIT
+    is_joker: bool
+    is_round_wild: bool
+    is_wild: bool
+
+
+class CardGroup(TypedDict):
+    type: Literal["book", "run"]
+    ids: tuple[int, ...]
+    assigned: dict[int, tuple[int | None, SUIT | None]]
+    value: int
+    mask: NotRequired[int]
 
 
 class Deck:
@@ -199,7 +218,7 @@ class Player:
         wild_rank = round_num  # e.g. round 8 → 8 is wild
 
         # build card dicts
-        cards = []
+        cards: list[CardInfo] = []
         for idx, card in enumerate(self.hand):
             is_joker = card.rank == 99 or card.suit == SUIT.JOKER
             is_round_wild = card.rank == wild_rank
@@ -217,19 +236,25 @@ class Player:
             )
 
         card_length = len(cards)
-        wild_ids = [card["id"] for card in cards if card["is_wild"]]
+        wild_ids: list[int] = [card["id"] for card in cards if card["is_wild"]]
 
-        normals_by_rank = defaultdict(list)
-        normals_by_suit_rank = defaultdict(lambda: defaultdict(list))
+        normals_by_rank: defaultdict[int, list[int]] = defaultdict(list)
+        normals_by_suit_rank: defaultdict[SUIT, defaultdict[int, list[int]]] = defaultdict(
+            lambda: defaultdict(list)
+        )
         for card in cards:
             if not card["is_wild"]:
                 normals_by_rank[card["rank"]].append(card["id"])
                 normals_by_suit_rank[card["suit"]][card["rank"]].append(card["id"])
 
-        groups = []
-        seen = set()
+        groups: list[CardGroup] = []
+        seen: set[tuple] = set()
 
-        def register_group(group_type, ids_tuple, assigned_map):
+        def register_group(
+            group_type: Literal["book", "run"],
+            ids_tuple: tuple[int, ...],
+            assigned_map: Mapping[int, tuple[int | None, SUIT | None]],
+        ) -> None:
             ids_tuple = tuple(sorted(ids_tuple))
             key = (group_type, ids_tuple, tuple(sorted(assigned_map.items())))
             if key in seen:
@@ -278,9 +303,15 @@ class Player:
                         normals_here = rank_map.get(rank_label, [])
                         opts.append([None] + normals_here)  # None = wild slot
 
-                    seen_assign = set()
+                    seen_assign: set[tuple] = set()
 
-                    def rec(pos, used_normals, used_wilds, ids_list, assigned_map):
+                    def rec(
+                        pos: int,
+                        used_normals: frozenset[int],
+                        used_wilds: frozenset[int],
+                        ids_list: list[int],
+                        assigned_map: Mapping[int, tuple[int | None, SUIT | None]],
+                    ) -> None:
                         if len(used_wilds) > len(wild_ids):
                             return
                         if pos == L:
@@ -340,9 +371,9 @@ class Player:
             group["mask"] = mask
 
         @lru_cache(None)
-        def dp(mask):
+        def dp(mask: int) -> tuple[int, tuple[int, int] | None]:
             best_val = 0
-            best_choice = None
+            best_choice: tuple[int, int] | None = None
             for gi, group in enumerate(groups):
                 if (mask & group["mask"]) == 0:
                     new_mask = mask | group["mask"]

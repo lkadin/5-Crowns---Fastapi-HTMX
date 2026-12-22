@@ -81,7 +81,7 @@ class Content:
             """
         return self.table
 
-    def show_discard(self):
+    def show_discard(self) -> str:
         discard_html = """
             <div hx-swap-oob="innerHTML:#discard">
             """
@@ -98,6 +98,7 @@ class Content:
                 room_name=self.room_name,
             )
             return discard_html
+        return ""
 
     def show_out_cards(self):
         score = 0

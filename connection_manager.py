@@ -58,7 +58,8 @@ class ConnectionManager:
                     await self.send_personal_message(table, websocket)
                     if game.top_discard():
                         table = content.show_discard()
-                        await self.send_personal_message(table, websocket)
+                        if table:
+                            await self.send_personal_message(table, websocket)
 
                 table = content.show_out_cards()
                 await self.send_personal_message(table, websocket)

@@ -47,7 +47,9 @@ class TestRoomSelection:
 
         assert response.status_code == 303
         send_notification.assert_awaited_once()
-        assert send_notification.await_args.kwargs["recipient_email"] == "configured@example.com"
+        await_args = send_notification.await_args
+        assert await_args is not None
+        assert await_args.kwargs["recipient_email"] == "configured@example.com"
 
     def test_create_room_skips_email_without_recipient(self, client, monkeypatch):
         """Room creation does not send when RECIPIENT_EMAIL is unset."""
@@ -200,6 +202,7 @@ class TestRoomManagement:
         
         # Reset the room
         response = client.get(f"/room/{test_room.room_id}/reset")
+        assert response.status_code == 200
         
         # Room should be cleared
         assert len(test_room.game.players) == 0
@@ -267,7 +270,7 @@ class TestMultiRoomIsolationIntegration:
         response1 = client.post(
             f"/web/{room1.room_id}/user1/Draw"
         )
-        
+        assert response1.status_code == 200
         # Rooms should remain independent
         assert room1.game.round_number >= room1_round
         # room2 should be unaffected
@@ -293,7 +296,9 @@ class TestMultiRoomIsolationIntegration:
         # Verify mappings
         user1_room = room_manager.get_user_room("user1")
         user2_room = room_manager.get_user_room("user2")
-        
+
+        assert user1_room is not None
+        assert user2_room is not None
         assert user1_room.room_id == room1.room_id
         assert user2_room.room_id == room2.room_id
 

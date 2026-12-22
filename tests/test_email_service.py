@@ -55,7 +55,16 @@ def test_room_email_escapes_html_room_name(monkeypatch):
 
     assert result is True
     message = captured["smtp"].message
-    html_payload = message.get_payload()[1].get_payload()
+    assert message is not None
+    payload = message.get_payload()
+    assert isinstance(payload, list)
+    html_part = next(
+        part
+        for part in payload
+        if part.get_content_type() == "text/html"
+    )
+    html_payload = html_part.get_payload()
+    assert isinstance(html_payload, str)
 
     assert "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;" in html_payload
     assert "&lt;script&gt;alert(&quot;creator&quot;)&lt;/script&gt;" in html_payload
