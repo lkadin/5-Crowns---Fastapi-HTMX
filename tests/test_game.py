@@ -133,6 +133,20 @@ class TestGame:
             player.hand == expected_order
         ), "Complete hand order doesn't match expected"
 
+    def test_sort_rejects_invalid_indices_without_changing_hand(self, game_ready):
+        user_id = "1"
+        player = game_ready.player(user_id)
+        original_cards = player.hand.copy()
+
+        assert game_ready.sort_cards(user_id, -1, 0) is False
+        assert player.hand == original_cards
+
+        assert game_ready.sort_cards(user_id, 0, len(player.hand)) is False
+        assert player.hand == original_cards
+
+        assert game_ready.sort_cards(user_id, True, 0) is False
+        assert player.hand == original_cards
+
     def test_round_wild(self, game_ready):
         game_ready.round_number = 3
         assert game_ready.round_wild() == "3's are wild"

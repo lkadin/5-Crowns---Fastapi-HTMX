@@ -327,6 +327,18 @@ class TestMultiRoomIsolationIntegration:
         )
         assert invalid_response.status_code == 400
 
+        negative_response = client.post(
+            f"/manual_sort/{room.room_id}/user1",
+            json={"old_index": -1, "new_index": 0},
+        )
+        assert negative_response.status_code == 400
+
+        string_response = client.post(
+            f"/manual_sort/{room.room_id}/user1",
+            json={"old_index": "0", "new_index": 1},
+        )
+        assert string_response.status_code == 400
+
 
 class TestWebSocketDisconnectCleanup:
     """Tests that WebSocket cleanup does not depend on close code."""
