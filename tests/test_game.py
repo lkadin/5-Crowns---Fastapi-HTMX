@@ -92,6 +92,27 @@ class TestGame:
         game_ready.process_action(action, user_id)
         assert game_ready.game_status == GameStatus.IN_PROGRESS
 
+    def test_non_turn_player_cannot_restart(self, game_ready):
+        restart = Action("Restart", ActionStatus.ENABLED)
+        turn_player_id = game_ready.player_id_from_index(
+            game_ready.current_player_index
+        )
+        non_turn_player_id = next(
+            player_id
+            for player_id in game_ready.players
+            if player_id != turn_player_id
+        )
+
+        round_before = game_ready.round_number
+        status_before = game_ready.game_status
+        turn_before = game_ready.current_player_index
+
+        game_ready.process_action(restart, non_turn_player_id)
+
+        assert game_ready.round_number == round_before
+        assert game_ready.game_status == status_before
+        assert game_ready.current_player_index == turn_before
+
     def test_player_id(self, game_ready, ids):
         assert game_ready.player_id("Lee") == "1"
 

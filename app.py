@@ -143,13 +143,20 @@ async def reset_room(request: Request, room_id: str):
     return RedirectResponse(f"/room/{room_id}")
 
 
-@app.get("/room/{room_id}/restart", response_class=HTMLResponse)
-async def restart_room(request: Request, room_id: str):
+@app.post("/room/{room_id}/restart/{user_id}", response_class=HTMLResponse)
+async def restart_room(request: Request, room_id: str, user_id: str):
     """Restart a specific room."""
     room = room_manager.get_room(room_id)
     if not room:
         return RedirectResponse("/")
-    
+
+    if room.game.player(user_id) is None:
+        return Response(status_code=403, content="Player not found in room")
+
+    room.game.user_id = user_id
+    if not room.game.your_turn():
+        return Response(status_code=403, content="Only the current player may restart")
+
     room.game.start_game()
     return templates.TemplateResponse(request, "restart.html", {"room_id": room_id})
 

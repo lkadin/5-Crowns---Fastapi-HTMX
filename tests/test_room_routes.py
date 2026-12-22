@@ -170,10 +170,29 @@ class TestRoomManagement:
         test_room.game.add_player("user1", "Player1")
         test_room.game.add_player("user2", "Player2")
         test_room.game.start_game()
-        
-        response = client.get(f"/room/{test_room.room_id}/restart")
-        
+
+        current_player_id = test_room.game.player_id_from_index(
+            test_room.game.current_player_index
+        )
+        response = client.post(
+            f"/room/{test_room.room_id}/restart/{current_player_id}"
+        )
         assert response.status_code == 200
+
+        restarted_current_player_id = test_room.game.player_id_from_index(
+            test_room.game.current_player_index
+        )
+        non_current_player_id = next(
+            player_id
+            for player_id in test_room.game.players
+            if player_id != restarted_current_player_id
+        )
+        round_before = test_room.game.round_number
+        forbidden_response = client.post(
+            f"/room/{test_room.room_id}/restart/{non_current_player_id}"
+        )
+        assert forbidden_response.status_code == 403
+        assert test_room.game.round_number == round_before
 
 
 class TestMultiRoomIsolationIntegration:

@@ -663,9 +663,11 @@ class Game:
             self.enable_one_action("Restart")
 
     def your_turn(self) -> bool:
-        whose_turn = self.whose_turn_name()
-        name = self.players[self.user_id].name
-        return whose_turn == name
+        player = self.player(self.user_id)
+        if player is None:
+            return False
+        current_player_id = self.player_id_from_index(self.current_player_index)
+        return player.id == current_player_id
 
     def process_action(self, action: Action|str, user_id: str):
         self.ding = False
@@ -676,12 +678,6 @@ class Game:
         if action.name == "Sort_cards":
             self.players[self.user_id].auto_sort_hand(self.round_number)
             pass
-        if action.name == "Restart":
-            self.set_game_status(GameStatus.IN_PROGRESS)
-            self.round_number = MIN_ROUND - 1
-            self.next_turn()
-            self.start_game()
-            return  # Can't do anything if block in progress
         if (
             action.name == "Start"
             and self.game_status == GameStatus.WAITING
@@ -689,6 +685,14 @@ class Game:
         ):
             self.start_game()
             return
+        if action.name == "Restart":
+            if not self.your_turn():
+                return
+            self.set_game_status(GameStatus.IN_PROGRESS)
+            self.round_number = MIN_ROUND - 1
+            self.next_turn()
+            self.start_game()
+            return  # Can't do anything if block in progress
         if not self.your_turn():
             return
 
