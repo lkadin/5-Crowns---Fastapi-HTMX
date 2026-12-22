@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 from app import app, room_manager
+from unittest.mock import AsyncMock
 
 
 @pytest.fixture
@@ -29,6 +30,41 @@ class TestRoomSelection:
         # Should redirect to the room page
         assert response.status_code == 303 or response.status_code == 200
         assert len(room_manager.rooms) > initial_room_count
+
+    def test_create_room_uses_configured_recipient_email(self, client, monkeypatch):
+        """Room creation sends notifications to RECIPIENT_EMAIL."""
+        monkeypatch.setenv("RECIPIENT_EMAIL", "configured@example.com")
+        import app as app_module
+
+        send_notification = AsyncMock(return_value=True)
+        monkeypatch.setattr(app_module.email_service, "send_room_created_notification", send_notification)
+
+        response = client.post(
+            "/create_room",
+            data={"room_name": "Configured Email Room"},
+            follow_redirects=False,
+        )
+
+        assert response.status_code == 303
+        send_notification.assert_awaited_once()
+        assert send_notification.await_args.kwargs["recipient_email"] == "configured@example.com"
+
+    def test_create_room_skips_email_without_recipient(self, client, monkeypatch):
+        """Room creation does not send when RECIPIENT_EMAIL is unset."""
+        monkeypatch.delenv("RECIPIENT_EMAIL", raising=False)
+        import app as app_module
+
+        send_notification = AsyncMock(return_value=True)
+        monkeypatch.setattr(app_module.email_service, "send_room_created_notification", send_notification)
+
+        response = client.post(
+            "/create_room",
+            data={"room_name": "No Email Room"},
+            follow_redirects=False,
+        )
+
+        assert response.status_code == 303
+        send_notification.assert_not_awaited()
 
     def test_join_room_login_screen(self, client):
         """Test accessing a room's login screen"""

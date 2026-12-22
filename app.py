@@ -13,8 +13,6 @@ from email_service import email_service
 import os
 from dotenv import load_dotenv
 load_dotenv()
-
-recipient_email = os.getenv("RECIPIENT_EMAIL", "")
 # from starlette.middleware.base import BaseHTTPMiddleware
 
 templates = Jinja2Templates(directory="templates")
@@ -90,18 +88,18 @@ async def create_room(request: Request, room_name: str = Form(...)):
     """Create a new game room."""
     new_room = room_manager.create_room(room_name)
 
-    # Send email notification every time to the hardcoded address
-    recipient_email = "lkadin@gmail.com"
+    recipient_email = os.getenv("RECIPIENT_EMAIL", "").strip()
     creator_name = "Game Creator"
     base_url = f"{request.url.scheme}://{request.url.netloc}"
 
-    await email_service.send_room_created_notification(
-        recipient_email=recipient_email,
-        room_name=room_name,
-        room_id=new_room.room_id,
-        creator_name=creator_name,
-        base_url=base_url,
-    )
+    if recipient_email:
+        await email_service.send_room_created_notification(
+            recipient_email=recipient_email,
+            room_name=room_name,
+            room_id=new_room.room_id,
+            creator_name=creator_name,
+            base_url=base_url,
+        )
 
     return RedirectResponse(f"/room/{new_room.room_id}", status_code=303)
 
