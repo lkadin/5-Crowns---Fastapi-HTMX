@@ -3,6 +3,7 @@
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+from html import escape
 from loguru import logger
 import os
 from dotenv import load_dotenv
@@ -52,8 +53,12 @@ class EmailService:
 
         try:
             room_url = f"{base_url}/room/{room_id}"
-
-            subject = f"New Game Room Created: {room_name}"
+            safe_room_name = escape(room_name)
+            safe_creator_name = escape(creator_name)
+            safe_room_id = escape(room_id)
+            safe_room_url = escape(room_url, quote=True)
+            safe_subject_room_name = room_name.replace("\r", " ").replace("\n", " ")
+            subject = f"New Game Room Created: {safe_subject_room_name}"
 
             html_content = f"""
             <html>
@@ -65,15 +70,15 @@ class EmailService:
                     <p>A new 5 Crowns game room has been created. Here are the details:</p>
                     
                     <div style="background-color: #f5f5f5; padding: 15px; border-left: 4px solid #4CAF50; margin: 20px 0;">
-                        <p><strong>Room Name:</strong> {room_name}</p>
-                        <p><strong>Created By:</strong> {creator_name}</p>
-                        <p><strong>Room ID:</strong> <code>{room_id}</code></p>
+                        <p><strong>Room Name:</strong> {safe_room_name}</p>
+                        <p><strong>Created By:</strong> {safe_creator_name}</p>
+                        <p><strong>Room ID:</strong> <code>{safe_room_id}</code></p>
                     </div>
                     
-                    <p><a href="{room_url}" style="background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;">Join the Game</a></p>
+                    <p><a href="{safe_room_url}" style="background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;">Join the Game</a></p>
                     
                     <p>If the button above doesn't work, you can also visit this link:</p>
-                    <p><a href="{room_url}">{room_url}</a></p>
+                    <p><a href="{safe_room_url}">{safe_room_url}</a></p>
                     
                     <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
                     
