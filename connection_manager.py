@@ -20,11 +20,21 @@ class ConnectionManager:
 
     async def disconnect(self, user_id: str, websocket: WebSocket | None = None):
         # Remove connection safely without raising if it was already removed
+        if websocket is not None:
+            current = self.active_connections.get(user_id)
+            if current is not websocket:
+                logger.debug(
+                    f"Skipping disconnect for {user_id}: WebSocket is no longer active"
+                )
+                return False
+
         removed = self.active_connections.pop(user_id, None)
         if removed:
             logger.debug(f"Disconnected {user_id}")
+            return True
         else:
             logger.debug(f"Attempted to disconnect {user_id} but no active connection was found")
+            return False
 
     async def send_personal_message(self, message: str, websocket: WebSocket):
         # Send a message and let the caller handle any exceptions so we can centralize cleanup in broadcast

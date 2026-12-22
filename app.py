@@ -7,7 +7,6 @@ import uvicorn
 # from connection_manager import ConnectionManager
 from room_manager import RoomManager
 from five_crowns import  Action, GameStatus, ActionStatus
-import traceback
 from loguru import logger
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from email_service import email_service
@@ -339,15 +338,13 @@ async def websocket_chat(websocket: WebSocket, room_id: str, user_id: str):
                 await process_message(room_id, user_id, message)  # type: ignore
 
     except WebSocketDisconnect as e:
-        # Normal client disconnect
-        if getattr(e, "code", None) == 1001:
-            message = {"message_txt": f"{user_id} has disconnected"}
-            logger.warning(f"{user_id} has disconnected from room {room_id}")
-            await room.manager.disconnect(user_id, websocket)
-            await room.manager.broadcast(message, room.game, message_type="all")
-        else:
-            logger.error(f"WebSocketDisconnect exception = {e}")
-            logger.error(traceback.format_exc())
+        code = getattr(e, "code", None)
+        message = {"message_txt": f"{user_id} has disconnected"}
+        logger.warning(
+            f"{user_id} has disconnected from room {room_id} with code {code}"
+        )
+        await room.manager.disconnect(user_id, websocket)
+        await room.manager.broadcast(message, room.game, message_type="all")
     except Exception as e:
         # Treat any other exception as a disconnect to ensure we clean up correctly
         logger.warning(f"Websocket exception for {user_id} in room {room_id}: {e}")

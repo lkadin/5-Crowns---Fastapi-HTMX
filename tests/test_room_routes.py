@@ -308,6 +308,19 @@ class TestMultiRoomIsolationIntegration:
         assert invalid_response.status_code == 400
 
 
+class TestWebSocketDisconnectCleanup:
+    """Tests that WebSocket cleanup does not depend on close code."""
+
+    def test_normal_close_removes_connection(self, client):
+        room = room_manager.create_room("Disconnect Room")
+
+        with client.websocket_connect(f"/ws/{room.room_id}/user1") as websocket:
+            assert "user1" in room.manager.active_connections
+            websocket.close(code=1000)
+
+        assert "user1" not in room.manager.active_connections
+
+
 class TestRoomContentPassthrough:
     """Tests to verify room_id is properly passed through content rendering"""
 
