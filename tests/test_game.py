@@ -141,6 +141,24 @@ class TestGame:
         )
         assert len(game_ready.deck.cards) == expected
 
+    def test_next_round_rotates_from_original_round_starter(self, game_ready):
+        game_ready.round_number = 3
+        game_ready.round_start_player_index = 0
+        game_ready.current_player_index = 1
+
+        game_ready.start_round()
+
+        assert game_ready.whose_turn() == 1
+
+    def test_next_round_rotation_wraps_to_first_player(self, game_ready):
+        game_ready.round_number = 3
+        game_ready.round_start_player_index = len(game_ready.players) - 1
+        game_ready.current_player_index = 0
+
+        game_ready.start_round()
+
+        assert game_ready.whose_turn() == 0
+
     def test_sort(self, game_ready):
         user_id = "1"
         player = game_ready.player(user_id)

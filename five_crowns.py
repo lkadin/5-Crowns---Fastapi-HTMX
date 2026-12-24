@@ -455,6 +455,7 @@ class Game:
         self.actions: list[Action] = []
         self.current_action: Action = Action("No_action", ActionStatus.DISABLED)
         self.current_player_index: int = 0
+        self.round_start_player_index: int = 0
         self.current_dealer_index: int = 0
         self.game_alert: str = ""
         self.user_id: str = ""
@@ -666,6 +667,7 @@ class Game:
         self.add_all_actions()
         self.enable_all_actions()
         self.current_player_index = random.randint(0, len(self.players) - 1)
+        self.round_start_player_index = self.current_player_index
         self.current_dealer_index = (self.current_player_index - 1) % len(self.players)
         self.start_round()
 
@@ -673,8 +675,16 @@ class Game:
         self.game_alert = "Round Over"
         self.last_turn_in_round = 0
         if self.round_number >= MIN_ROUND:
-            self.next_player()
+            self.round_start_player_index = (
+                self.round_start_player_index + 1
+            ) % len(self.players)
+            self.current_player_index = self.round_start_player_index
+            self.current_player_id = self.player_id_from_index(
+                self.current_player_index
+            )
         self.round_number += 1
+        if self.round_number == MIN_ROUND:
+            self.round_start_player_index = self.current_player_index
         self.deck = Deck()
         self.deck.shuffle()
 
@@ -845,6 +855,7 @@ class Game:
         )
         self.current_action_player_id: str = ""
         self.current_player_index: int = 0
+        self.round_start_player_index: int = 0
         self.current_dealer_index: int = 0
         self.game_alert: str = ""
         self.players_remaining = []
