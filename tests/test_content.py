@@ -10,6 +10,12 @@ def test_mobile_voice_and_ding_templates_include_ios_fallbacks():
 
     assert "primeVoice" in voice_template
     assert "primeAudio" in voice_template
+    assert "function isIOS()" in voice_template
+    assert "!isIOS()" in voice_template
+    assert "MutationObserver" in voice_template
+    assert "Enable turn voice &amp; sound" not in voice_template
+    assert "Enable turn voice & sound" in voice_template
+    assert 'id="enable-notifications"' in voice_template
     assert "window.dingAudio" in voice_template
     assert "window.dingAudio" in ding_template
     assert "speechSynthesis.resume()" in voice_template

@@ -19,6 +19,11 @@
     let voicePrimed = false;
     let audioPrimed = false;
 
+    function isIOS() {
+        return /iPad|iPhone|iPod/.test(navigator.userAgent)
+            || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    }
+
     function getPreferredVoice() {
         const voices = window.speechSynthesis?.getVoices?.() || [];
         return voices.find(voice => voice.lang?.toLowerCase() === "en-us")
@@ -27,24 +32,27 @@
     }
 
     function primeAudio() {
+        const audio = window.dingAudio || new Audio("/static/ding.mp3?v=4");
+        audio.preload = "auto";
+        audio.setAttribute("playsinline", "");
+        audio.setAttribute("webkit-playsinline", "");
+        audio.volume = 0;
+        window.dingAudio = audio;
+
         if (audioPrimed) {
             return;
         }
 
         audioPrimed = true;
-        const audio = window.dingAudio || new Audio("/static/ding.mp3?v=4");
-        audio.preload = "auto";
-        audio.playsInline = true;
-        audio.volume = 0;
-        window.dingAudio = audio;
-
         const playResult = audio.play();
         if (playResult && typeof playResult.then === "function") {
             playResult.then(() => {
                 audio.pause();
                 audio.currentTime = 0;
                 audio.volume = 0.1;
-            }).catch(() => {});
+            }).catch(() => {
+                audioPrimed = false;
+            });
         } else {
             audio.pause();
             audio.currentTime = 0;
@@ -52,24 +60,61 @@
         }
     }
 
-    function primeVoice() {
-        if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window) || voicePrimed) {
+    function primeVoice(speakConfirmation) {
+        if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
             return;
         }
 
-        voicePrimed = true;
+        if (voicePrimed) {
+            if (speakConfirmation) {
+                announceTurnConfirmation();
+            }
+            return;
+        }
+
         window.speechSynthesis.resume();
 
         // iOS Safari requires a speech request from a user gesture to unlock
         // speechSynthesis for later WebSocket turn updates.
-        const utterance = new SpeechSynthesisUtterance(".");
-        utterance.volume = 0.01;
+        const utterance = new SpeechSynthesisUtterance(
+            speakConfirmation ? "Voice notifications enabled." : "."
+        );
+        utterance.volume = 1;
         utterance.lang = "en-US";
-        const voice = getPreferredVoice();
-        if (voice) {
-            utterance.voice = voice;
+        if (!isIOS()) {
+            const voice = getPreferredVoice();
+            if (voice) {
+                utterance.voice = voice;
+            }
         }
-        setTimeout(() => window.speechSynthesis.speak(utterance), 50);
+        utterance.onstart = () => {
+            voicePrimed = true;
+            document.getElementById("enable-notifications")?.setAttribute("hidden", "");
+            document.getElementById("notification-status")?.setAttribute("hidden", "");
+        };
+        utterance.onerror = () => {
+            voicePrimed = false;
+        };
+        window.pendingSpeechUtterance = utterance;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function announceTurnConfirmation() {
+        if (!voicePrimed) {
+            return;
+        }
+        const utterance = new SpeechSynthesisUtterance("Voice notifications enabled.");
+        utterance.lang = "en-US";
+        utterance.volume = 1;
+        if (!isIOS()) {
+            const voice = getPreferredVoice();
+            if (voice) {
+                utterance.voice = voice;
+            }
+        }
+        window.pendingSpeechUtterance = utterance;
+        window.speechSynthesis.speak(utterance);
+        document.getElementById("enable-notifications")?.setAttribute("hidden", "");
     }
 
     function announceTurn(turnName) {
@@ -83,21 +128,46 @@
         utterance.lang = "en-US";
         utterance.rate = 0.95;
         utterance.volume = 1;
-        const voice = getPreferredVoice();
-        if (voice) {
-            utterance.voice = voice;
+        if (!isIOS()) {
+            const voice = getPreferredVoice();
+            if (voice) {
+                utterance.voice = voice;
+            }
         }
-        setTimeout(() => window.speechSynthesis.speak(utterance), 50);
+        window.pendingSpeechUtterance = utterance;
+        window.speechSynthesis.resume();
+        window.speechSynthesis.speak(utterance);
     }
 
     document.addEventListener("DOMContentLoaded", function () {
         lastAnnouncedTurn = document.getElementById("turn")?.dataset.turnName || "";
+        document.getElementById("enable-notifications")?.addEventListener("click", function () {
+            primeAudio();
+            primeVoice(true);
+        });
         ["touchstart", "touchend", "pointerdown", "mousedown", "click"].forEach(function (eventName) {
             document.addEventListener(eventName, function () {
                 primeVoice();
                 primeAudio();
             }, { passive: true, once: true });
         });
+
+        if ("MutationObserver" in window) {
+            const observer = new MutationObserver(function () {
+                const turnName = document.getElementById("turn")?.dataset.turnName || "";
+                if (!turnName || turnName === lastAnnouncedTurn) {
+                    return;
+                }
+                lastAnnouncedTurn = turnName;
+                announceTurn(turnName);
+            });
+            observer.observe(document.body, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ["data-turn-name"]
+            });
+        }
     });
 
     document.addEventListener("htmx:oobAfterSwap", function () {
@@ -113,6 +183,11 @@
 
 <body>
     <div class="container-fluid">
+        <div id="notification-status" class="mt-2">
+            <button id="enable-notifications" type="button" class="btn btn-primary">
+                Enable turn voice & sound
+            </button>
+        </div>
         <div hx-ws="connect:/ws/{{room_id}}/{{user_id}}">
             <div class="row">
                 {% include './notifications.html' %}
