@@ -13,6 +13,8 @@ def test_mobile_voice_and_ding_templates_include_ios_fallbacks():
     assert "function isIOS()" in voice_template
     assert "!isIOS()" in voice_template
     assert "MutationObserver" in voice_template
+    assert "announcePlayerWentOut" in voice_template
+    assert "data-out-player-name" in (template_dir / "out_cards.html").read_text(encoding="utf-8")
     assert "Enable turn voice &amp; sound" not in voice_template
     assert "Enable turn voice & sound" in voice_template
     assert 'id="enable-notifications"' in voice_template

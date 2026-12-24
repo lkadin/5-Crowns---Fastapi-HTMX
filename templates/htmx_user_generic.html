@@ -16,6 +16,7 @@
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 <script>
     let lastAnnouncedTurn = "";
+    let lastAnnouncedOutPlayer = "";
     let voicePrimed = false;
     let audioPrimed = false;
 
@@ -139,8 +140,42 @@
         window.speechSynthesis.speak(utterance);
     }
 
+    function announcePlayerWentOut(playerName) {
+        if (!playerName || !("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+            return;
+        }
+
+        window.speechSynthesis.resume();
+        const utterance = new SpeechSynthesisUtterance(playerName + " went out.");
+        utterance.lang = "en-US";
+        utterance.rate = 0.95;
+        utterance.volume = 1;
+        if (!isIOS()) {
+            const voice = getPreferredVoice();
+            if (voice) {
+                utterance.voice = voice;
+            }
+        }
+        window.pendingSpeechUtterance = utterance;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function checkOutAnnouncement() {
+        const outPlayerName = document.getElementById("out_cards")?.dataset.outPlayerName || "";
+        if (!outPlayerName) {
+            lastAnnouncedOutPlayer = "";
+            return;
+        }
+        if (outPlayerName === lastAnnouncedOutPlayer) {
+            return;
+        }
+        lastAnnouncedOutPlayer = outPlayerName;
+        announcePlayerWentOut(outPlayerName);
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         lastAnnouncedTurn = document.getElementById("turn")?.dataset.turnName || "";
+        lastAnnouncedOutPlayer = document.getElementById("out_cards")?.dataset.outPlayerName || "";
         document.getElementById("enable-notifications")?.addEventListener("click", function () {
             primeAudio();
             primeVoice(true);
@@ -155,29 +190,28 @@
         if ("MutationObserver" in window) {
             const observer = new MutationObserver(function () {
                 const turnName = document.getElementById("turn")?.dataset.turnName || "";
-                if (!turnName || turnName === lastAnnouncedTurn) {
-                    return;
+                if (turnName && turnName !== lastAnnouncedTurn) {
+                    lastAnnouncedTurn = turnName;
+                    announceTurn(turnName);
                 }
-                lastAnnouncedTurn = turnName;
-                announceTurn(turnName);
+                checkOutAnnouncement();
             });
             observer.observe(document.body, {
                 childList: true,
                 subtree: true,
                 attributes: true,
-                attributeFilter: ["data-turn-name"]
+                attributeFilter: ["data-turn-name", "data-out-player-name"]
             });
         }
     });
 
     document.addEventListener("htmx:oobAfterSwap", function () {
         const turnName = document.getElementById("turn")?.dataset.turnName || "";
-        if (!turnName || turnName === lastAnnouncedTurn) {
-            return;
+        if (turnName && turnName !== lastAnnouncedTurn) {
+            lastAnnouncedTurn = turnName;
+            announceTurn(turnName);
         }
-
-        lastAnnouncedTurn = turnName;
-        announceTurn(turnName);
+        checkOutAnnouncement();
     });
 </script>
 
