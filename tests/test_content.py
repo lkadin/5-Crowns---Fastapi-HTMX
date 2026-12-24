@@ -9,6 +9,9 @@ def test_mobile_voice_and_ding_templates_include_ios_fallbacks():
     ding_template = (template_dir / "ding.html").read_text(encoding="utf-8")
 
     assert "primeVoice" in voice_template
+    assert "primeAudio" in voice_template
+    assert "window.dingAudio" in voice_template
+    assert "window.dingAudio" in ding_template
     assert "speechSynthesis.resume()" in voice_template
     assert "getPreferredVoice" in voice_template
     assert 'iPad|iPhone|iPod' in ding_template

@@ -17,12 +17,39 @@
 <script>
     let lastAnnouncedTurn = "";
     let voicePrimed = false;
+    let audioPrimed = false;
 
     function getPreferredVoice() {
         const voices = window.speechSynthesis?.getVoices?.() || [];
-        return voices.find(voice => voice.lang?.toLowerCase().startsWith("en") && voice.localService)
+        return voices.find(voice => voice.lang?.toLowerCase() === "en-us")
             || voices.find(voice => voice.lang?.toLowerCase().startsWith("en"))
             || null;
+    }
+
+    function primeAudio() {
+        if (audioPrimed) {
+            return;
+        }
+
+        audioPrimed = true;
+        const audio = window.dingAudio || new Audio("/static/ding.mp3?v=4");
+        audio.preload = "auto";
+        audio.playsInline = true;
+        audio.volume = 0;
+        window.dingAudio = audio;
+
+        const playResult = audio.play();
+        if (playResult && typeof playResult.then === "function") {
+            playResult.then(() => {
+                audio.pause();
+                audio.currentTime = 0;
+                audio.volume = 0.1;
+            }).catch(() => {});
+        } else {
+            audio.pause();
+            audio.currentTime = 0;
+            audio.volume = 0.1;
+        }
     }
 
     function primeVoice() {
@@ -35,14 +62,14 @@
 
         // iOS Safari requires a speech request from a user gesture to unlock
         // speechSynthesis for later WebSocket turn updates.
-        const utterance = new SpeechSynthesisUtterance(" ");
-        utterance.volume = 0;
+        const utterance = new SpeechSynthesisUtterance(".");
+        utterance.volume = 0.01;
         utterance.lang = "en-US";
         const voice = getPreferredVoice();
         if (voice) {
             utterance.voice = voice;
         }
-        window.speechSynthesis.speak(utterance);
+        setTimeout(() => window.speechSynthesis.speak(utterance), 50);
     }
 
     function announceTurn(turnName) {
@@ -50,23 +77,26 @@
             return;
         }
 
-        window.speechSynthesis.cancel();
         window.speechSynthesis.resume();
 
         const utterance = new SpeechSynthesisUtterance("It's " + turnName + "'s turn.");
         utterance.lang = "en-US";
         utterance.rate = 0.95;
+        utterance.volume = 1;
         const voice = getPreferredVoice();
         if (voice) {
             utterance.voice = voice;
         }
-        window.speechSynthesis.speak(utterance);
+        setTimeout(() => window.speechSynthesis.speak(utterance), 50);
     }
 
     document.addEventListener("DOMContentLoaded", function () {
         lastAnnouncedTurn = document.getElementById("turn")?.dataset.turnName || "";
         ["touchstart", "touchend", "pointerdown", "mousedown", "click"].forEach(function (eventName) {
-            document.addEventListener(eventName, primeVoice, { passive: true, once: true });
+            document.addEventListener(eventName, function () {
+                primeVoice();
+                primeAudio();
+            }, { passive: true, once: true });
         });
     });
 

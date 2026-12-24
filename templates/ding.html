@@ -5,18 +5,17 @@
     </audio>
     <script>
         setTimeout(() => {
-            const audio = document.getElementById('ding-audio');
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+                || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+            const audio = window.dingAudio || document.getElementById('ding-audio');
             if (audio) {
                 audio.currentTime = 0;
                 audio.volume = 0.1;
 
-                // iOS Safari should use direct media playback. Routing an HTML
-                // media element through createMediaElementSource is unreliable
-                // and can leave an iPhone with no notification sound.
-                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
-                    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
                 if (isIOS) {
-                    audio.play().catch(err => console.log('iOS ding autoplay blocked:', err));
+                    audio.play().then(() => {}).catch(err => {
+                        console.log('iOS ding autoplay blocked:', err);
+                    });
                     return;
                 }
 
