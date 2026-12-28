@@ -78,9 +78,9 @@
         // iOS Safari requires a speech request from a user gesture to unlock
         // speechSynthesis for later WebSocket turn updates.
         const utterance = new SpeechSynthesisUtterance(
-            speakConfirmation ? "Voice notifications enabled." : "."
+            speakConfirmation ? "Voice notifications enabled." : "\u00A0"
         );
-        utterance.volume = 1;
+        utterance.volume = speakConfirmation ? 1 : 0.01;
         utterance.lang = "en-US";
         if (!isIOS()) {
             const voice = getPreferredVoice();
@@ -179,12 +179,6 @@
         document.getElementById("enable-notifications")?.addEventListener("click", function () {
             primeAudio();
             primeVoice(true);
-        });
-        ["touchstart", "touchend", "pointerdown", "mousedown", "click"].forEach(function (eventName) {
-            document.addEventListener(eventName, function () {
-                primeVoice();
-                primeAudio();
-            }, { passive: true, once: true });
         });
 
         if ("MutationObserver" in window) {
